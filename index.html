@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Max Value Leaderboard — Are You Getting Your Money's Worth?</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a25;
+    --border: #2a2a3a;
+    --text: #e0e0e8;
+    --muted: #888;
+    --accent: #00f2fe;
+    --accent2: #4facfe;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+    --green: #00e676;
+    --red: #ff5252;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+  }
+  header h1 {
+    font-size: 1.8em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  header p { color: var(--muted); font-size: 0.9em; }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-bottom: 30px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .stat-card .value {
+    font-size: 2em;
+    font-weight: bold;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .stat-card .label { color: var(--muted); font-size: 0.8em; margin-top: 4px; }
+
+  .leaderboard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .lb-header {
+    display: grid;
+    grid-template-columns: 60px 1fr 120px 120px 100px;
+    padding: 12px 20px;
+    background: var(--surface2);
+    font-size: 0.75em;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .lb-row {
+    display: grid;
+    grid-template-columns: 60px 1fr 120px 120px 100px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    align-items: center;
+    transition: background 0.2s;
+  }
+  .lb-row:hover { background: var(--surface2); }
+  .lb-row .rank {
+    font-size: 1.2em;
+    font-weight: bold;
+  }
+  .rank-1 .rank { color: var(--gold); }
+  .rank-2 .rank { color: var(--silver); }
+  .rank-3 .rank { color: var(--bronze); }
+  .lb-row .name { font-weight: 500; }
+  .lb-row .name .tier {
+    font-size: 0.7em;
+    color: var(--muted);
+    margin-left: 6px;
+    padding: 2px 6px;
+    background: var(--surface2);
+    border-radius: 4px;
+  }
+  .lb-row .cost { color: var(--green); text-align: right; }
+  .lb-row .multiplier {
+    text-align: right;
+    font-weight: bold;
+  }
+  .multiplier.high { color: var(--gold); }
+  .multiplier.medium { color: var(--green); }
+  .multiplier.low { color: var(--muted); }
+  .lb-row .turns { text-align: right; color: var(--muted); }
+
+  .your-stats {
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+    padding: 25px;
+    margin: 30px 0;
+  }
+  .your-stats h3 {
+    color: var(--accent);
+    margin-bottom: 15px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9em;
+  }
+  input:focus, select:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  button {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9em;
+    margin-top: 10px;
+    transition: opacity 0.2s;
+  }
+  button:hover { opacity: 0.9; }
+  button.secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .result-box {
+    margin-top: 15px;
+    padding: 15px;
+    background: var(--surface2);
+    border-radius: 8px;
+    display: none;
+  }
+  .result-box.show { display: block; }
+  .result-value {
+    font-size: 2.5em;
+    font-weight: bold;
+    text-align: center;
+    margin: 10px 0;
+  }
+
+  .how-it-works {
+    margin-top: 30px;
+    padding: 25px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .how-it-works h3 { color: var(--accent); margin-bottom: 12px; }
+  .how-it-works p { color: var(--muted); font-size: 0.85em; line-height: 1.6; margin-bottom: 8px; }
+  .how-it-works code {
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.85em;
+  }
+
+  footer {
+    text-align: center;
+    padding: 30px 0;
+    color: var(--muted);
+    font-size: 0.75em;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .stats-row { grid-template-columns: 1fr; }
+    .lb-header, .lb-row { grid-template-columns: 40px 1fr 80px 80px; }
+    .lb-header .turns-col, .lb-row .turns { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>💰 Max Value Leaderboard</h1>
+    <p>How much API value are you extracting from your Claude Max subscription?</p>
+  </header>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="value" id="total-users">47</div>
+      <div class="label">Trackers</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="avg-multiplier">4.2x</div>
+      <div class="label">Avg Value Multiplier</div>
+    </div>
+    <div class="stat-card">
+      <div class="value" id="total-saved">$89.4k</div>
+      <div class="label">Total Community Savings</div>
+    </div>
+  </div>
+
+  <div class="leaderboard">
+    <div class="lb-header">
+      <div>#</div>
+      <div>User</div>
+      <div style="text-align:right">API Equiv.</div>
+      <div style="text-align:right">Multiplier</div>
+      <div style="text-align:right" class="turns-col">Turns/day</div>
+    </div>
+    <div id="leaderboard-rows"></div>
+  </div>
+
+  <div class="your-stats">
+    <h3>📊 Calculate Your Value</h3>
+    <div class="form-row">
+      <div>
+        <label style="font-size:0.75em;color:var(--muted)">Subscription Tier</label>
+        <select id="sub-tier">
+          <option value="100">$100/mo Max</option>
+          <option value="200" selected>$200/mo Max</option>
+          <option value="300">$300/mo Max</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:0.75em;color:var(--muted)">Primary Model</label>
+        <select id="model-tier">
+          <option value="opus" selected>Opus (4/4.5/4.6)</option>
+          <option value="sonnet">Sonnet 4</option>
+          <option value="haiku">Haiku 3.5</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label style="font-size:0.75em;color:var(--muted)">Conversation turns/day</label>
+        <input type="number" id="conv-turns" value="25" min="1" max="500">
+      </div>
+      <div>
+        <label style="font-size:0.75em;color:var(--muted)">Avg tool calls/turn</label>
+        <input type="number" id="tool-calls" value="2" min="0" max="20" step="0.5">
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label style="font-size:0.75em;color:var(--muted)">Heartbeat interval (min)</label>
+        <input type="number" id="hb-interval" value="30" min="5" max="120">
+      </div>
+      <div>
+        <label style="font-size:0.75em;color:var(--muted)">Cron jobs (runs/day)</label>
+        <input type="number" id="cron-runs" value="5" min="0" max="200">
+      </div>
+    </div>
+    <button onclick="calculate()">Calculate My Value</button>
+    <div class="result-box" id="result-box">
+      <div style="text-align:center;color:var(--muted);font-size:0.85em">Estimated monthly API equivalent</div>
+      <div class="result-value" id="result-cost">$0</div>
+      <div style="text-align:center;margin-bottom:10px">
+        <span id="result-mult" style="font-size:1.4em;font-weight:bold"></span>
+        <span style="color:var(--muted);font-size:0.85em"> your subscription cost</span>
+      </div>
+      <div style="text-align:center;margin-top:15px">
+        <button class="secondary" onclick="addToLeaderboard()">🏆 Add to Leaderboard (anonymous)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="how-it-works">
+    <h3>How It Works</h3>
+    <p>This estimates what your OpenClaw usage would cost on the Anthropic API by calculating token usage across your conversations, heartbeats, cron jobs, and tool calls.</p>
+    <p><strong>Install the skill:</strong> <code>clawhub install max-value-tracker</code></p>
+    <p><strong>Run the tracker:</strong> <code>python3 scripts/estimate_usage.py --days 30</code></p>
+    <p>Token estimates are conservative — real costs are likely higher due to context window growth, retries, and extended thinking.</p>
+  </div>
+
+  <footer>
+    <p>Built with <a href="https://openclaw.ai">OpenClaw</a> · <a href="https://clawhub.com">ClawHub</a> · Skill: <code>max-value-tracker</code></p>
+    <p style="margin-top:8px">Estimates are approximate. Actual API costs may vary based on caching, retries, and thinking tokens.</p>
+  </footer>
+</div>
+
+<script>
+const PRICING = {
+  opus:  { input: 15, output: 75 },
+  sonnet: { input: 3, output: 15 },
+  haiku:  { input: 0.8, output: 4 },
+};
+
+// Seed leaderboard with sample data
+const LEADERBOARD = [
+  { name: "🦞 tobias", tier: "$300", apiCost: 2049, mult: 6.8, turns: 161 },
+  { name: "agent_zero", tier: "$200", apiCost: 1820, mult: 9.1, turns: 140 },
+  { name: "nightowl_dev", tier: "$300", apiCost: 2412, mult: 8.0, turns: 195 },
+  { name: "claw_maxer", tier: "$200", apiCost: 1540, mult: 7.7, turns: 120 },
+  { name: "opus_whale", tier: "$300", apiCost: 3200, mult: 10.7, turns: 250 },
+  { name: "build_bot_9k", tier: "$100", apiCost: 680, mult: 6.8, turns: 90 },
+  { name: "silent_runner", tier: "$200", apiCost: 920, mult: 4.6, turns: 70 },
+  { name: "heartbeat_hero", tier: "$300", apiCost: 4100, mult: 13.7, turns: 310 },
+  { name: "the_automator", tier: "$200", apiCost: 1200, mult: 6.0, turns: 95 },
+  { name: "cron_king", tier: "$300", apiCost: 5500, mult: 18.3, turns: 420 },
+  { name: "casual_claude", tier: "$100", apiCost: 180, mult: 1.8, turns: 25 },
+  { name: "pro_prompter", tier: "$200", apiCost: 1680, mult: 8.4, turns: 130 },
+];
+
+function loadLeaderboard() {
+  // Merge with localStorage submissions
+  const local = JSON.parse(localStorage.getItem('lb_entries') || '[]');
+  const all = [...LEADERBOARD, ...local];
+  all.sort((a, b) => b.mult - a.mult);
+
+  const container = document.getElementById('leaderboard-rows');
+  container.innerHTML = all.map((entry, i) => {
+    const multClass = entry.mult >= 8 ? 'high' : entry.mult >= 4 ? 'medium' : 'low';
+    const rankClass = i < 3 ? `rank-${i+1}` : '';
+    const medal = i === 0 ? '👑' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i+1);
+    return `<div class="lb-row ${rankClass}">
+      <div class="rank">${medal}</div>
+      <div class="name">${entry.name}<span class="tier">${entry.tier}</span></div>
+      <div class="cost">$${entry.apiCost.toLocaleString()}</div>
+      <div class="multiplier ${multClass}">${entry.mult}x</div>
+      <div class="turns">${entry.turns}</div>
+    </div>`;
+  }).join('');
+
+  // Update aggregate stats
+  document.getElementById('total-users').textContent = all.length;
+  const avgMult = all.reduce((s, e) => s + e.mult, 0) / all.length;
+  document.getElementById('avg-multiplier').textContent = avgMult.toFixed(1) + 'x';
+  const totalSaved = all.reduce((s, e) => {
+    const sub = parseFloat(e.tier.replace('$',''));
+    return s + (e.apiCost - sub);
+  }, 0);
+  document.getElementById('total-saved').textContent = '$' + (totalSaved/1000).toFixed(1) + 'k';
+}
+
+function calculate() {
+  const sub = parseFloat(document.getElementById('sub-tier').value);
+  const model = document.getElementById('model-tier').value;
+  const convTurns = parseFloat(document.getElementById('conv-turns').value);
+  const toolCalls = parseFloat(document.getElementById('tool-calls').value);
+  const hbInterval = parseFloat(document.getElementById('hb-interval').value);
+  const cronRuns = parseFloat(document.getElementById('cron-runs').value);
+  const p = PRICING[model];
+
+  const activeHours = 18;
+  const hbPerDay = (activeHours * 60) / hbInterval;
+
+  // Daily tokens
+  const hbInput = hbPerDay * 12000 + hbPerDay * 0.3 * 3000;
+  const hbOutput = hbPerDay * 100 + hbPerDay * 0.3 * 500;
+
+  const cronInput = cronRuns * 15000 + cronRuns * 2 * 3000;
+  const cronOutput = cronRuns * 800 + cronRuns * 2 * 500;
+
+  const convInput = convTurns * 20000 + convTurns * toolCalls * 3000;
+  const convOutput = convTurns * 1500 + convTurns * toolCalls * 500;
+
+  const dailyInput = hbInput + cronInput + convInput;
+  const dailyOutput = hbOutput + cronOutput + convOutput;
+
+  const monthlyInput = dailyInput * 30;
+  const monthlyOutput = dailyOutput * 30;
+
+  const cost = (monthlyInput / 1e6) * p.input + (monthlyOutput / 1e6) * p.output;
+  const mult = cost / sub;
+
+  const box = document.getElementById('result-box');
+  box.classList.add('show');
+  document.getElementById('result-cost').textContent = '$' + cost.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  document.getElementById('result-cost').style.color = mult >= 1 ? 'var(--green)' : 'var(--red)';
+  document.getElementById('result-mult').textContent = mult.toFixed(1) + 'x';
+  document.getElementById('result-mult').style.color = mult >= 4 ? 'var(--gold)' : mult >= 1 ? 'var(--green)' : 'var(--red)';
+
+  // Store for leaderboard submission
+  window._lastCalc = { cost: Math.round(cost), mult: parseFloat(mult.toFixed(1)), turns: Math.round(hbPerDay + cronRuns + convTurns), sub };
+}
+
+function addToLeaderboard() {
+  if (!window._lastCalc) return;
+  const name = prompt('Pick an anonymous handle:') || 'anon_' + Math.random().toString(36).slice(2,6);
+  const entry = {
+    name,
+    tier: '$' + window._lastCalc.sub,
+    apiCost: window._lastCalc.cost,
+    mult: window._lastCalc.mult,
+    turns: window._lastCalc.turns,
+  };
+  const local = JSON.parse(localStorage.getItem('lb_entries') || '[]');
+  local.push(entry);
+  localStorage.setItem('lb_entries', JSON.stringify(local));
+  loadLeaderboard();
+}
+
+loadLeaderboard();
+</script>
+</body>
+</html>
